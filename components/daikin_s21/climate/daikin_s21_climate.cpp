@@ -138,8 +138,11 @@ void DaikinS21Climate::loop() {
     bool recalc_unit_setpoint{};
 
     // Determine if there's any change to the target temperature
-    if ((std::isfinite(this->target_temperature) == false) || // first time in this mode (init or mode switch)
-        (this->unit_setpoint != reported_climate.setpoint)) { // IR remote change
+    // Patched: only adopt the reported setpoint on init / mode switch (target NAN).
+    // The original also adopted whenever "unit_setpoint != reported setpoint" ("IR remote change").
+    // With an external reference sensor offset that arm falsely adopts the offset-shifted
+    // unit setpoint as the user target (asund/esphome-daikin-s21 PR #178).
+    if (std::isfinite(this->target_temperature) == false) { // first time in this mode (init or mode switch)
       // Assume the reported setpoint should be the target temperature (IR remote change or fallback if target recovery fails)
       auto new_target = reported_climate.setpoint;
       // If the target temperature is NAN we can assume we're initializing or entering a finite setpoint mode.
